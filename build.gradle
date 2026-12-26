@@ -1,0 +1,40 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '2.4.10'
+    id 'org.jetbrains.intellij.platform' version '2.17.0'
+}
+
+group = 'com.liuzhihang'
+version = pluginVersion
+
+repositories {
+    mavenCentral()
+    intellijPlatform { defaultRepositories() }
+}
+
+dependencies {
+    intellijPlatform {
+        create('IU', platformVersion) { useInstaller = false }
+        bundledPlugin('com.intellij.platform.vcs')
+        bundledModule('intellij.platform.vcs.core')
+    }
+    testImplementation 'junit:junit:4.13.2'
+}
+
+kotlin {
+    jvmToolchain(25)
+    compilerOptions.jvmDefault = org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY
+}
+
+tasks.named('jar') {
+    from('LICENSE') { into 'META-INF' }
+}
+
+intellijPlatform {
+    buildSearchableOptions = false
+    pluginConfiguration {
+        ideaVersion {
+            sinceBuild = platformVersion
+            untilBuild = provider { null }
+        }
+    }
+}
