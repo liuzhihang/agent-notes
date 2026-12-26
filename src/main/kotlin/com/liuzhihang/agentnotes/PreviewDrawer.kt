@@ -176,6 +176,8 @@ internal class PreviewDrawer(
 
     fun copy() = content.copy()
 
+    fun copyAndClear() = content.copyAndClear()
+
     fun schedulePositions() = content.schedulePositions()
 
     fun refresh(notes: List<Note>) {

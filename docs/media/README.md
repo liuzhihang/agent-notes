@@ -12,6 +12,8 @@ Why does an order of exactly ¥99 still cost ¥8 to ship? The reviewer selects `
 | Phone | [22-second demo](agent-notes-mobile.mp4) · 1080 × 1440 | [Portrait PNG](agent-notes-mobile-cover.png) |
 | Full walkthrough | [IDEA recording](agent-notes-walkthrough.mp4) · 1920 × 1080 | [Landscape PNG](agent-notes-cover.png) |
 
+The videos show 0.4.1. In [the 0.4.2 preview](agent-notes-copy-options.png), **Copy & Clear** clears your notes immediately after copying. Use the arrow and choose **Copy Only** to keep them.
+
 The short videos are animations. Watch for **Add Agent Note** on the selection toolbar, then preview and copy from the top-right corner. In a simulated Codex workspace, the reviewer right-clicks **Paste**. Both notes appear at once. The input expands and scrolls to the second note. The reviewer then types “Apply both fixes and add a test for an order of exactly ¥99.” Only the notes come from Agent Notes.
 
 The animation ends with an unsent draft. You can paste the same Markdown into ChatGPT, Antigravity, Claude, DeepSeek Harness, or a coding agent in a terminal. The plugin never sends a message or runs a command.

@@ -12,6 +12,8 @@
 | 手机图文和视频 | [竖版 MP4](agent-notes-mobile.mp4) · 22 秒 · 1080 × 1440 | [竖版 PNG](agent-notes-mobile-cover.png) |
 | 看完整操作 | [IDEA 实机录屏](agent-notes-walkthrough.mp4) · 1920 × 1080 | [横版 PNG](agent-notes-cover.png) |
 
+视频展示的是 0.4.1。[0.4.2 的预览窗口](agent-notes-copy-options.png)里，**Copy & Clear** 复制成功后会立即清空批注。想保留批注，请点旁边的箭头，选择 **Copy Only**。
+
 两支短片均为原创交互示意。先在选区浮栏点 **Add Agent Note** 写下第二条意见，再从右上角预览、复制。结尾切到模拟的 Codex 工作区，右键选择 **Paste**，两条批注一次贴入。输入框随内容展开，滚到第二条后再键入“按这两条意见修改，补上 99 元的边界测试。”这句话由使用者补充，插件只复制批注。
 
 你也可以手动粘贴到 ChatGPT、Antigravity、Claude 或 DeepSeek Harness。画面停在草稿，没有连接应用、发送意见或执行命令。横版保留项目侧栏，竖版收起侧栏。每种画幅的视频封面和分享卡片使用同一张图。视频均为无声 H.264。
