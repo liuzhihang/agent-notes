@@ -11,7 +11,7 @@
   <a href="README.md"><img alt="English README" src="https://img.shields.io/badge/English-455468?style=flat-square"></a>
   <a href="README.zh-CN.md"><img alt="简体中文 README" src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-455468?style=flat-square"></a>
   <a href="https://x.com/liuzhihangs"><img alt="X · @liuzhihangs" src="https://img.shields.io/badge/%40liuzhihangs-24292F?style=flat-square&amp;logo=x&amp;logoColor=white"></a>
-  <a href="CHANGELOG.md"><img alt="Agent Notes 0.4.1" src="https://img.shields.io/badge/version-0.4.1-7054DB?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Agent Notes 0.4.2" src="https://img.shields.io/badge/version-0.4.2-7054DB?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-755338?style=flat-square"></a>
 </p>
 
@@ -30,14 +30,20 @@
 
 ## 安装与试用
 
-需要 IntelliJ IDEA 构建号 `263.7307.200` 或更高版本，以及自带的版本控制模块。0.4.1 已在 `IU-263.7307.200` 上验证。
+需要 IntelliJ IDEA 构建号 `263.7307.200` 或更高版本，以及自带的版本控制模块。0.4.2 已在 `IU-263.7307.200` 上验证。
 
-1. [下载 Agent Notes 0.4.1 安装包](https://github.com/liuzhihang/agent-notes/releases/download/v0.4.1/agent-notes-0.4.1.zip)，也可以[从源码构建](#从源码构建)。打开 **Settings → Plugins → ⚙ → Install Plugin from Disk**，选择 ZIP，无需解压。按 IDEA 提示完成安装。
+1. [下载 Agent Notes 0.4.2 安装包](https://github.com/liuzhihang/agent-notes/releases/download/v0.4.2/agent-notes-0.4.2.zip)，也可以[从源码构建](#从源码构建)。打开 **Settings → Plugins → ⚙ → Install Plugin from Disk**，选择 ZIP，无需解压。按 IDEA 提示完成安装。
 2. 在 Java 或 Kotlin 编辑器里拖选一段代码，点选区旁工具栏的 **Add Agent Note**（三条短线带加号），写下意见并点 **Add**。浮栏没出现时，可以右键选区添加。
-3. 点编辑器右上角的星芒按钮，选 **Preview all notes** 查看 Markdown，核对后点复制图标。
+3. 点编辑器右上角的星芒按钮，选 **Preview all notes** 查看 Markdown。点 **Copy & Clear** 复制全部批注，成功后立即清空当前项目的批注。需要保留时，点按钮旁的箭头，选 **Copy Only**。
 4. 在你常用的代码助手或团队评审记录里粘贴，再补一句“按这两条意见修改，补上 99 元的边界测试。”检查内容后自行发送。Codex、ChatGPT、Antigravity、Claude、DeepSeek Harness 和终端里运行的代码助手都可以作为粘贴去向。
 
 **批注只保存在当前项目的本机工作区。** 添加批注不会改动源码。插件无需账号，也不会联网发送批注。粘贴到哪里、何时发送都由你决定。
+
+### 在 IDE 中查看使用介绍
+
+首次使用时，Agent Notes 会在编辑器标签页打开[入门介绍](docs/media/agent-notes-welcome-zh.png)。试着切换示例里的 **Include code**，就能看到 Markdown 的变化。示例用的是虚构代码，不会改动你的批注或导出设置。
+
+升级后，点通知里的 **查看更新** 阅读[本版变化](docs/media/agent-notes-updates-zh.png)。两页底部都可以关闭后续提醒。随时从 **帮助 → Agent Notes** 重新打开介绍。从 0.4.1 升级时，如果第一个打开的项目没有旧版使用记录，可能会看到入门页。
 
 ## 复制出来的 Markdown
 
@@ -77,21 +83,24 @@ IDEA 的选区浮栏随语言、编辑器类型和设置而变化。如果没有
 ## 预览、复制与删除
 
 - **编辑器或 Diff**　点工具栏的 **Preview all notes**，抽屉会按可用空间向上或向下展开。再点一次或按 `Esc` 收起。点 **Open preview in window**（↗）转到独立窗口，保留文字选择和导出设置。关闭窗口后不会重新展开抽屉。
-- **Review Notes 侧栏**　点 **Preview** 打开[独立预览窗口](docs/media/agent-notes-preview.png)，可以调整窗口大小，也可以继续编辑代码。滚动时底栏固定，左侧是 **Clear All**，中间是数量，右侧是 **Include code** 和 **Copy All**。窗口会记住大小，同一项目再次点预览会回到已有窗口。
+- **Review Notes 侧栏**　点 **Preview** 打开[独立预览窗口](docs/media/agent-notes-preview.png)，可以调整窗口大小，也可以继续编辑代码。滚动时底栏固定，左侧是 **Clear All**，中间是数量，右侧是 **Include code** 和复制按钮。窗口会记住大小，同一项目再次点预览会回到已有窗口。
+
+视频展示的是 **0.4.1**，点 **Copy All** 后保留批注。**0.4.2** 的[主按钮](docs/media/agent-notes-copy-options.png)复制成功后立即清空，不再二次确认。以下两种全量复制方式都包含当前项目的所有批注，不受侧栏选中范围影响。
 
 | 操作 | 入口 |
 | --- | --- |
 | 复制一条 | 点编号卡片或侧栏详情里的复制图标。 |
 | 复制多条 | 在 **Review Notes** 中按住 `Cmd` / `Ctrl` 或 `Shift` 多选，点底部的 **Copy (数量)**。 |
-| 复制全部 | 点 **Copy All** 或工具栏的复制图标。即使只选中一条，也会复制整个项目的批注。 |
+| 复制并结束本轮审查 | 点 **Copy & Clear** 或工具栏的复制图标。复制成功后立即清空。 |
+| 复制全部，继续审查 | 点复制按钮旁的箭头，选 **Copy Only**。立即复制并保留批注。下次主按钮仍是 **Copy & Clear**。 |
 | 删除一条 | 点预览标题右侧、编号卡片或侧栏详情里的垃圾桶，核对目标后点 **Delete**。 |
 | 清空项目批注 | 点 **Review Notes** 顶部、抽屉或独立预览里的 **Clear All**。窄栏里是带列表短线的垃圾桶图标。核对数量后点 **Clear**，会清除当前项目的全部批注和标记，包括未选中的条目。 |
 
-删除或清空前，可以点 **Cancel** 或按 `Esc` 取消。添加、编辑或删除批注后，预览同步更新。删除一条后仍可继续预览，删完最后一条则收起。
+单独执行 **Delete** 或 **Clear All** 时，可以点 **Cancel** 或按 `Esc` 取消。添加、编辑或删除批注后，预览同步更新。删除一条后仍可继续预览，删完最后一条则收起。
 
 项目内的批注按添加顺序从 1 连续编号。删掉一条后，其后的编号自动前移，侧栏、行号区、预览和新复制的文本同步更新。单独或部分复制沿用项目编号。之前复制的文本保持原样。清空后保留导出偏好，下次添加从 #1 开始。
 
-复制前会核对位置状态。预览和切换开关不改动剪贴板，复制后保留批注。
+**Copy & Clear** 会检查剪贴板回读文本是否与导出内容一致，并核对批注、位置状态和 **Include code** 开关是否有变化。任何一项检查失败都会保留批注。单条复制和多选复制也会保留批注。
 
 ## 在 Diff 中使用
 
@@ -126,7 +135,7 @@ IDEA 的选区浮栏随语言、编辑器类型和设置而变化。如果没有
 
 </details>
 
-为核对位置，新批注会在本机保存文档与邻近内容的摘要，摘要不会写入导出文本。选区与意见以明文保存在 IDEA 的项目工作区状态中，目录项目通常是 `.idea/workspace.xml`。不要提交或外发工作区文件。系统剪贴板和剪贴板历史可能保留已复制内容。
+为核对位置，新批注会在本机保存文档与邻近内容的摘要，摘要不会写入导出文本。选区与意见以明文保存在 IDEA 的项目工作区状态中，目录项目通常是 `.idea/workspace.xml`。不要提交或外发工作区文件。系统剪贴板和剪贴板历史可能保留已复制内容。介绍页会在 IDE 中保存已介绍的版本和更新提醒偏好。只有点击 **使用指南** 时才会打开 GitHub。
 
 ## 从源码构建
 
@@ -136,11 +145,11 @@ IDEA 的选区浮栏随语言、编辑器类型和设置而变化。如果没有
 ./gradlew test buildPlugin verifyPluginStructure
 ```
 
-构建产物位于 `build/distributions/agent-notes-0.4.1.zip`。运行 `./gradlew runIde` 可以在开发沙箱中试用。升级使用相同的插件 ID 和项目工作区。保留旧的项目配置即可继续查看已有批注。
+安装包位于 `build/distributions/agent-notes-0.4.2.zip`。运行 `./gradlew runIde` 可以在开发沙箱中试用。升级使用相同的插件 ID 和项目工作区。保留旧的项目配置即可继续查看已有批注。
 
 ### 项目文档
 
-[更新记录](CHANGELOG.md) · [本地发布清单](docs/release.md) · [开发约定](AGENTS.md) · [功能规格](openspec/specs/review-notes/spec.md) · [0.4.1 验收](openspec/changes/archive/2026-12-26-add-review-notes/verification-0.4.1.md) · [0.4 验收](openspec/changes/archive/2026-12-26-add-review-notes/verification-0.4.md)
+[更新记录](CHANGELOG.md) · [本地发布清单](docs/release.md) · [开发约定](AGENTS.md) · [功能规格](openspec/specs/review-notes/spec.md) · [0.4.2 复制验收](openspec/changes/archive/2026-12-27-add-copy-and-clear/verification.md) · [介绍页验收](openspec/changes/archive/2026-12-27-add-welcome-and-updates/verification.md) · [0.4.1 验收](openspec/changes/archive/2026-12-26-add-review-notes/verification-0.4.1.md) · [0.4 验收](openspec/changes/archive/2026-12-26-add-review-notes/verification-0.4.md)
 
 ## 开源协议
 

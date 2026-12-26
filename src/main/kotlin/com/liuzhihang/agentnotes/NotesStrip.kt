@@ -18,21 +18,22 @@ import java.awt.RenderingHints
 import javax.swing.BoxLayout
 import javax.swing.JButton
 import javax.swing.JPanel
-import javax.swing.Timer
 import javax.swing.plaf.basic.BasicButtonUI
 
 private const val DIAMETER = 36
 private const val SHADOW = 4
 
-internal enum class Tool(val title: String, asset: String) {
+internal enum class Tool(val title: String, asset: String?) {
     EXPAND("Expand Agent Notes", "mark"),
     ADD("Add Agent Note", "add"),
     LIST("Review Notes", "list"),
     PREVIEW("Preview all notes", "eye"),
-    COPY("Copy all notes as Markdown", "copy"),
+    COPY(COPY_HINT, "copy"),
+    COPY_MENU(COPY_OPTIONS, null),
     CLOSE("Collapse Agent Notes", "close");
 
-    val icon = IconLoader.getIcon("/icons/strip/$asset.svg", Tool::class.java)
+    val icon = if (asset == null) AllIcons.General.ChevronDown
+        else IconLoader.getIcon("/icons/strip/$asset.svg", Tool::class.java)
 }
 
 internal class NotesStrip(expanded: Boolean, perform: (NotesStrip, Tool) -> Unit) : JPanel(BorderLayout()) {
@@ -46,7 +47,7 @@ internal class NotesStrip(expanded: Boolean, perform: (NotesStrip, Tool) -> Unit
         isOpaque = false
         border = JBUI.Borders.empty(SHADOW, SHADOW + if (expanded) 5 else 0)
         add(controls)
-        val buttons = if (expanded) listOf(Tool.ADD, Tool.LIST, Tool.PREVIEW, Tool.COPY, Tool.CLOSE)
+        val buttons = if (expanded) listOf(Tool.ADD, Tool.LIST, Tool.PREVIEW, Tool.COPY, Tool.COPY_MENU, Tool.CLOSE)
             else listOf(Tool.EXPAND)
         for (tool in buttons) {
             controls.add(StripButton(tool).apply { addActionListener { perform(this@NotesStrip, tool) } })
@@ -59,6 +60,8 @@ internal class NotesStrip(expanded: Boolean, perform: (NotesStrip, Tool) -> Unit
         eye.accessibleContext.accessibleName = if (active) "Close preview" else "Preview Markdown"
         eye.toolTipText = if (active) "Close preview" else Tool.PREVIEW.title
     }
+
+    val isDocked get() = controls.parent !== this
 
     fun dock(parent: JPanel) {
         preferredSize = size
@@ -73,9 +76,7 @@ internal class NotesStrip(expanded: Boolean, perform: (NotesStrip, Tool) -> Unit
         repaint()
     }
 
-    fun copied() {
-        controls.components.filterIsInstance<StripButton>().firstOrNull { it.tool == Tool.COPY }?.confirm()
-    }
+    fun copyMenuAnchor(): JButton = controls.components.filterIsInstance<StripButton>().first { it.tool == Tool.COPY_MENU }
 
     fun sync(count: Int, target: NoteTarget?) {
         val add = controls.components.filterIsInstance<StripButton>().firstOrNull { it.tool == Tool.ADD }
@@ -92,7 +93,7 @@ internal class NotesStrip(expanded: Boolean, perform: (NotesStrip, Tool) -> Unit
         for (button in controls.components) {
             if (button !is StripButton) continue
             when (button.tool) {
-                Tool.PREVIEW, Tool.COPY -> button.isEnabled = count > 0
+                Tool.PREVIEW, Tool.COPY, Tool.COPY_MENU -> button.isEnabled = count > 0
                 Tool.LIST -> {
                     button.text = count.toString()
                     button.accessibleContext.accessibleName = "Review Notes ($count)"
@@ -125,13 +126,6 @@ internal class NotesStrip(expanded: Boolean, perform: (NotesStrip, Tool) -> Unit
 }
 
 private class StripButton(val tool: Tool) : JButton() {
-    private val reset by lazy { Timer(1300) { isSelected = false }.apply { isRepeats = false } }
-
-    fun confirm() {
-        isSelected = true
-        reset.restart()
-    }
-
     init {
         isOpaque = false
         isContentAreaFilled = false
@@ -150,6 +144,7 @@ private class StripButton(val tool: Tool) : JButton() {
     override fun getMaximumSize() = preferredSize
 
     override fun getPreferredSize(): Dimension {
+        if (tool == Tool.COPY_MENU) return Dimension(gap(20), gap(DIAMETER))
         val extra = when (tool) {
             Tool.LIST -> gap(4) + getFontMetrics(font).let { maxOf(it.stringWidth("88"), it.stringWidth(text)) }
             Tool.CLOSE -> gap(6)
@@ -174,11 +169,12 @@ private class StripButton(val tool: Tool) : JButton() {
             }
             val pad = if (tool == Tool.EXPAND) 0 else gap(4)
             val h = height - pad * 2
-            ink.fillRoundRect(start + pad, pad, width - start - pad * 2, h, h, h)
+            val inset = if (tool == Tool.COPY_MENU) gap(1) else pad
+            ink.fillRoundRect(start + inset, pad, width - start - inset * 2, h, h, h)
         }
         if (!isEnabled) ink.composite = AlphaComposite.SrcOver.derive(0.4f)
-        val icon = if (tool == Tool.COPY && isSelected) AllIcons.Actions.Checked else tool.icon
-        val x = start + (gap(DIAMETER) - icon.iconWidth) / 2
+        val icon = tool.icon
+        val x = start + ((if (tool == Tool.COPY_MENU) width else gap(DIAMETER)) - icon.iconWidth) / 2
         icon.paintIcon(this, ink, x, (height - icon.iconHeight) / 2)
         if (tool == Tool.LIST) {
             ink.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)

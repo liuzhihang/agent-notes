@@ -22,6 +22,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.wm.StatusBar
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.openapi.wm.ToolWindowId
 import com.intellij.util.xmlb.annotations.Property
@@ -33,6 +34,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private fun root(project: Project) = project.basePath?.let { LocalFileSystem.getInstance().findFileByPath(it) }
+
+// Selections need a text editor for positioning. Files and the guide use their default editor.
+internal suspend fun Project.openNoteFile(file: VirtualFile, focus: Boolean, asText: Boolean = false): Editor? {
+    val manager = FileEditorManager.getInstance(this)
+    val request = FileEditorOpenRequest.withFocus(focus)
+    if (asText) return manager.openTextEditor(OpenFileDescriptor(this, file), request)
+    manager.openFile(file, request)
+    return null
+}
 
 internal fun relativePath(project: Project, file: VirtualFile): String? {
     if (!file.isValid || !file.isInLocalFileSystem) return null
@@ -70,7 +80,9 @@ class ReviewNotes(private val project: Project, private val scope: CoroutineScop
     override fun loadState(state: Notebook) = super.loadState(state.numbered())
 
     internal fun setIncludeCode(include: Boolean) {
-        if (state.includeCode != include) updateState { it.copy(includeCode = include) }
+        if (state.includeCode == include) return
+        updateState { it.copy(includeCode = include) }
+        onChange?.invoke(null)
     }
 
     internal fun togglePreview(anchor: NotesStrip, active: (Boolean) -> Unit) {
@@ -100,6 +112,9 @@ class ReviewNotes(private val project: Project, private val scope: CoroutineScop
 
     internal fun copyAll(anchor: JComponent?): String? =
         drawer?.takeIf { it.anchor === anchor }?.copy() ?: copyNotes(this, state.notes)
+
+    internal fun copyAndClearFrom(anchor: NotesStrip): Boolean =
+        drawer?.takeIf { it.anchor === anchor }?.copyAndClear() ?: copyAndClear(state)
 
     private fun changed(id: Int?, keepDrawer: Boolean = false) {
         val items = state.notes
@@ -173,12 +188,29 @@ class ReviewNotes(private val project: Project, private val scope: CoroutineScop
         changed(null, keepDrawer = reviewed != null)
     }
 
-    internal fun clearAll(reviewed: List<Note>) {
-        if (state.notes !== reviewed || reviewed.isEmpty()) return
+    internal fun copyAndClear(
+        reviewed: Notebook,
+        positions: Map<Int, String> = reviewed.notes.associate { it.id to status(it) },
+        text: String = markdown(reviewed.notes, reviewed.includeCode) { positions.getValue(it.id) },
+    ): Boolean {
+        val copied = reviewed.copyBeforeClear(
+            text, current = { if (project.isDisposed) null else state },
+            positionsMatch = { reviewed.notes.all { status(it) == positions[it.id] } },
+        )
+        if (!copied) return false
+        if (!clearAll(reviewed)) return false
+        StatusBar.Info.set("Copied and cleared ${noteCount(reviewed.notes.size)}", project)
+        return true
+    }
+
+    internal fun clearAll(reviewed: Notebook): Boolean {
+        if (project.isDisposed || state !== reviewed || reviewed.notes.isEmpty()) return false
+        val cleared = reviewed.copy(notes = emptyList())
+        if (updateState { if (it === reviewed) cleared else it } !== cleared) return false
         navigation?.cancel()
-        updateState { it.copy(notes = emptyList()) }
         releaseDocuments()
         changed(null)
+        return true
     }
 
     private fun releaseDocuments() {
@@ -309,13 +341,7 @@ class ReviewNotes(private val project: Project, private val scope: CoroutineScop
             }
             return
         }
-        if (!note.isSelection) {
-            FileEditorManager.getInstance(project).openFile(file, FileEditorOpenRequest.withFocus(false))
-            return
-        }
-        val editor = FileEditorManager.getInstance(project).openTextEditor(
-            OpenFileDescriptor(project, file), FileEditorOpenRequest.withFocus(false)
-        ) ?: return
+        val editor = project.openNoteFile(file, focus = false, asText = note.isSelection) ?: return
         if (editor.isDisposed || state.notes.none { it.id == note.id }) return
         val view = editor.noteViews().singleOrNull { it.source.matches(note) } ?: return
         attach(view, null)

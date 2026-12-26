@@ -1,5 +1,11 @@
 # 更新记录
 
+## [0.4.2](https://github.com/liuzhihang/agent-notes/releases/tag/v0.4.2) · 2026-12-27
+
+- 全量复制默认使用 **Copy & Clear**。单击后复制当前项目的全部批注，成功后立即清空，无需再次确认。写入失败、回读不符或批注、位置状态、导出设置发生变化时保留批注。
+- 点右侧箭头选择 **Copy Only**，直接复制并保留批注。单条、多选复制和独立的 **Clear All** 行为不变。
+- 首次使用自动打开入门页，可切换示例的 **Include code** 查看导出效果。升级后点通知查看更新，也可从 **帮助 → Agent Notes** 重新打开两个页面。更新提醒可关闭。
+
 ## [0.4.1](https://github.com/liuzhihang/agent-notes/releases/tag/v0.4.1) · 2026-12-26
 
 首次公开发布。支持在 IDEA 普通编辑器、原生 Diff 和项目树中添加批注，预览并复制为 Markdown。

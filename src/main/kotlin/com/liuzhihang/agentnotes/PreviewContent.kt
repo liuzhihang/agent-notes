@@ -10,7 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import java.awt.BorderLayout
 import java.awt.Graphics
 import java.awt.Graphics2D
-import java.awt.GridLayout
 import java.awt.Point
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
@@ -72,21 +71,10 @@ internal class PreviewContent(
         toolTipText = "Include original selections in all copies from this project"
     }
     private val clear = clearAllButton()
-    private val count get() = if (items.size == 1) "1 note" else "${items.size} notes"
+    private val count get() = noteCount(items.size)
     private val prompt = label("")
-    private val confirm = NoteButton("Clear", "Clear $count in this project", accent = NoteColors.destructive).apply {
-        border = JBUI.Borders.empty(5, 6)
-    }
-    private val cancel = NoteButton("Cancel", "Cancel clearing notes").apply {
-        // Cover the whole previous hit area, including an accidental second click.
-        preferredSize = clear.preferredSize
-    }
-    // A wrapping layout could move Clear under the pointer in a narrow tool window.
-    private val choices = JPanel(GridLayout(1, 2, gap(5), 0)).apply {
-        isOpaque = false
-        add(cancel)
-        add(confirm)
-    }
+    private val clearSize = clear.preferredSize
+    private val choices = ConfirmationButtons(clearSize)
     private var pathCount = pathSummary()
     private val status = label(pathCount, NoteColors.muted).apply { horizontalAlignment = SwingConstants.CENTER }
     private var footerAction: NoteButton? = null
@@ -94,9 +82,9 @@ internal class PreviewContent(
     private var windowed = false
     private var readingPosition: Pair<Int, Int>? = null
     private val copyAll by lazy {
-        NoteButton("Copy All", "Copy all notes as Markdown", accent = NoteColors.accent).apply {
-            addActionListener { copy() }
-        }
+        CopyAllButton({
+            if (isShowing && !confirming && !copyAndClear()) showNotice(COPY_FAILED)
+        }) { if (isShowing && !confirming) copy() }
     }
     private val windowActions by lazy {
         JPanel(BorderLayout(gap(10), 0)).apply {
@@ -107,7 +95,9 @@ internal class PreviewContent(
     }
     private val reset = Timer(1400) { resetStatus() }.apply { isRepeats = false }
     private val positionTimer = Timer(180) { refreshPositions() }.apply { isRepeats = false }
-    private var confirming = false
+    private var reviewed: Notebook? = null
+    private val confirming get() = reviewed != null
+    private var notice: String? = null
     private var pending: Note? = null
     private var pendingPath = ""
     private var output = ""
@@ -119,10 +109,15 @@ internal class PreviewContent(
     }
 
     private fun resetStatus() {
-        if (windowed) {
-            copyAll.text = "Copy All"
-            if (!confirming) fitOptions()
-        } else status.text = pathCount
+        notice = null
+        if (!confirming && options.parent != null) fitOptions()
+    }
+
+    private fun showNotice(message: String) {
+        notice = message
+        fitOptions()
+        reset.initialDelay = if (message == COPY_FAILED) 3500 else 1400
+        reset.restart()
     }
 
     init {
@@ -130,11 +125,12 @@ internal class PreviewContent(
         add(pane)
         pane.viewport.addChangeListener { scheduleButtons() }
         clear.addActionListener { confirmation(true) }
-        cancel.addActionListener { cancelConfirmation() }
-        confirm.addActionListener {
-            if (!confirming || !isShowing) return@addActionListener
+        choices.cancel.addActionListener { cancelConfirmation() }
+        choices.confirm.addActionListener {
+            val snapshot = reviewed ?: return@addActionListener
+            if (!choices.isShowing || snapshot.notes !== items) return@addActionListener
             val note = pending
-            if (note == null) notes.clearAll(items) else notes.delete(note.id, items)
+            if (note == null) notes.clearAll(snapshot) else notes.delete(note.id, items)
         }
         include.addActionListener {
             cancelConfirmation()
@@ -148,9 +144,8 @@ internal class PreviewContent(
     fun adapt(down: Boolean, overflow: NoteButton?) {
         border = JBUI.Borders.empty(if (down) 2 else 11, 15, if (down) 11 else 2, 15)
         if (overflow !== footerAction) {
-            options.remove(footerAction ?: status)
+            footerAction?.let(options::remove)
             footerAction = overflow
-            if (!confirming) options.add(overflow ?: status)
         }
         if (options.parent === this) remove(options)
         add(options, if (down) BorderLayout.SOUTH else BorderLayout.NORTH)
@@ -201,9 +196,10 @@ internal class PreviewContent(
         val available = width - insets.left - insets.right - options.insets.left - options.insets.right
         if (confirming) {
             val note = pending
+            choices.fitWidth(available)
             val room = available - choices.preferredSize.width - gap(6)
             if (note == null) {
-                prompt.text = "Clear $count in this project?"
+                prompt.text = "${choices.confirm.toolTipText}?"
                 prompt.toolTipText = prompt.text
                 if (room < prompt.preferredSize.width) prompt.text = "Clear $count?"
             } else {
@@ -219,39 +215,56 @@ internal class PreviewContent(
             }
             return
         }
+        include.isVisible = true
         if (windowed) {
             val full = "$count  ·  $pathCount"
             val metrics = status.getFontMetrics(status.font)
+            include.text = "Include code"
+            val minimum = notice?.let(metrics::stringWidth) ?: 0
+            if (available < windowActions.preferredSize.width + minimum + gap(48)) include.text = "Code"
             val room = available - windowActions.preferredSize.width - gap(12)
-            // Cancel keeps the width of the original, fully labelled Clear All button.
-            clear.text = if (room >= cancel.preferredSize.width + metrics.stringWidth(count)) "Clear All" else ""
+            clear.text = if (room >= clearSize.width + metrics.stringWidth(notice ?: count)) "Clear All" else ""
             val remaining = room - clear.preferredSize.width
-            status.text = if (remaining >= metrics.stringWidth(full)) full else count
-            status.toolTipText = full
-            status.isVisible = remaining >= metrics.stringWidth(count)
+            status.text = notice ?: if (remaining >= metrics.stringWidth(full)) full else count
+            status.toolTipText = notice ?: full
+            status.isVisible = notice != null || remaining >= metrics.stringWidth(count)
+            include.isVisible = notice == null || remaining >= metrics.stringWidth(status.text)
             return
         }
-        val remaining = available - (footerAction?.preferredSize?.width ?: 0)
+        val middle = if (notice != null) status else footerAction ?: status
+        if (middle.parent !== options) {
+            (options.layout as BorderLayout).getLayoutComponent(BorderLayout.CENTER)?.let(options::remove)
+            options.add(middle)
+            options.revalidate()
+            options.repaint()
+        }
+        status.text = notice ?: pathCount
+        val remaining = available - if (notice != null) status.preferredSize.width else footerAction?.preferredSize?.width ?: 0
         include.text = if (remaining < gap(154)) "Code" else "Include code"
         clear.text = if (remaining >= include.preferredSize.width + gap(104)) "Clear All" else ""
-        status.isVisible = available >= include.preferredSize.width + clear.preferredSize.width +
+        if (notice != null) include.isVisible = remaining >= include.preferredSize.width + clear.preferredSize.width + gap(12)
+        status.isVisible = notice != null || available >= include.preferredSize.width + clear.preferredSize.width +
             status.preferredSize.width + gap(18)
+    }
+
+    fun copyAndClear(): Boolean {
+        val snapshot = notes.state
+        if (!isShowing || items !== snapshot.notes || include.isSelected != snapshot.includeCode) return false
+        cancelConfirmation()
+        refreshPositions()
+        return notes.copyAndClear(snapshot, statuses, output)
     }
 
     private fun confirmation(show: Boolean, note: Note? = null, focus: Boolean = true) {
         pending = note
         pendingPath = if (note == null) "" else shortestPathLabels(items.map { it.path }).getValue(note.path)
-        confirming = show
+        reviewed = if (show) notes.state else null
         buttons.forEach { (id, button) -> button.isSelected = id == note?.id }
         reset.stop()
-        resetStatus()
+        notice = null
         options.removeAll()
         if (show) {
-            confirm.text = if (note == null) "Clear" else "Delete"
-            confirm.toolTipText = if (note == null) "Clear $count in this project" else "Delete note #${note.number}"
-            confirm.accessibleContext.accessibleName = confirm.toolTipText
-            cancel.toolTipText = if (note == null) "Cancel clearing notes" else "Cancel deleting note #${note.number}"
-            cancel.accessibleContext.accessibleName = cancel.toolTipText
+            if (note == null) choices.prepareClear(count) else choices.prepareDelete(note.number)
             options.add(prompt)
         } else {
             options.add(clear, BorderLayout.WEST)
@@ -261,7 +274,7 @@ internal class PreviewContent(
         fitOptions()
         options.revalidate()
         options.repaint()
-        if (focus && isShowing) (if (show) cancel else preview).requestFocusInWindow()
+        if (focus && isShowing) (if (show) choices.cancel else preview).requestFocusInWindow()
     }
 
     fun cancelConfirmation(): Boolean {
@@ -382,8 +395,7 @@ internal class PreviewContent(
         cancelConfirmation()
         refreshPositions()
         copyMarkdown(output)
-        if (windowed) copyAll.text = "Copied" else status.text = "Copied"
-        reset.restart()
+        showNotice("Copied")
         return if (items.size == 1) "Copied note #${items.first().number}" else "Copied $count"
     }
 

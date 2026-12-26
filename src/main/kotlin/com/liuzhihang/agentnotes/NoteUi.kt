@@ -7,6 +7,7 @@ import com.intellij.openapi.util.IconLoader
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.JBColor
 import com.intellij.ui.components.JBLabel
+import com.intellij.ui.components.JBOptionButton
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
 import com.intellij.util.ui.JBUI
@@ -15,19 +16,26 @@ import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Cursor
 import java.awt.Dimension
+import java.awt.EventQueue
 import java.awt.FlowLayout
 import java.awt.Font
 import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.Rectangle
 import java.awt.RenderingHints
+import java.awt.event.ActionEvent
+import java.awt.event.KeyEvent
+import java.awt.event.MouseEvent
+import javax.swing.AbstractAction
 import javax.swing.AbstractButton
-import javax.swing.JLabel
 import javax.swing.Icon
 import javax.swing.JButton
+import javax.swing.JComponent
+import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.JTextArea
+import javax.swing.KeyStroke
 import javax.swing.Timer
 import javax.swing.plaf.basic.BasicButtonUI
 
@@ -86,6 +94,75 @@ internal fun noteActions(edit: NoteButton, copy: NoteButton, delete: NoteButton)
 internal fun clearAllButton() = NoteButton(
     "Clear All", "Clear all notes in this project", IconLoader.getIcon("/icons/clearAll.svg", NoteButton::class.java),
 ).apply { foreground = NoteColors.muted }
+
+internal const val COPY_AND_CLEAR = "Copy & Clear"
+internal const val COPY_ONLY = "Copy Only"
+internal const val COPY_OPTIONS = "More copy options"
+internal const val COPY_HINT = "Copy and clear all notes in this project"
+internal const val COPY_FAILED = "Copy failed. Notes kept."
+
+internal fun noteCount(size: Int) = if (size == 1) "1 note" else "$size notes"
+
+private fun copyAction(title: String, perform: () -> Unit) = object : AbstractAction(title) {
+    override fun actionPerformed(e: ActionEvent) = perform()
+}
+
+internal class CopyAllButton(copyAndClear: () -> Unit, keep: () -> Unit) :
+    JBOptionButton(copyAction(COPY_AND_CLEAR) {
+        // Dismissing Clear All can restore this button under the pointer on the second click.
+        val mouse = EventQueue.getCurrentEvent() as? MouseEvent
+        if (mouse == null || mouse.clickCount <= 1) copyAndClear()
+    }, arrayOf(copyAction(COPY_ONLY, keep))) {
+    init {
+        toolTipText = COPY_HINT
+        optionTooltipText = "Copy options: Copy & Clear or Copy Only"
+        getAccessibleContext().accessibleName = COPY_AND_CLEAR
+    }
+
+    // Use the platform primary style without binding Enter in the surrounding editor.
+    override fun isDefaultButton() = isEnabled
+}
+
+// Put Cancel on the trigger side so a second click cannot approve a destructive action.
+internal class ConfirmationButtons(clearSize: Dimension) : JPanel(BorderLayout(gap(5), 0)) {
+    val cancel = NoteButton("Cancel")
+    private val cancelWidth = cancel.preferredSize.width
+    val confirm = NoteButton("Clear", accent = NoteColors.destructive).apply {
+        border = JBUI.Borders.empty(5, 8)
+    }
+
+    init {
+        isOpaque = false
+        cancel.preferredSize = clearSize
+        add(cancel)
+        add(confirm, BorderLayout.EAST)
+        for (button in listOf(cancel, confirm)) {
+            button.registerKeyboardAction({ button.doClick(0) }, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0),
+                JComponent.WHEN_FOCUSED)
+        }
+    }
+
+    fun prepareClear(count: String) = prepare("Clear", "Clear $count in this project", "Cancel clearing notes")
+
+    fun prepareDelete(number: Int) = prepare("Delete", "Delete note #$number", "Cancel deleting note #$number")
+
+    fun fitWidth(available: Int) {
+        val side = if (available < confirm.preferredSize.width + cancelWidth + gap(5)) BorderLayout.SOUTH else BorderLayout.EAST
+        if ((layout as BorderLayout).getConstraints(confirm) != side) {
+            remove(confirm)
+            add(confirm, side)
+            revalidate()
+        }
+    }
+
+    private fun prepare(title: String, hint: String, cancelHint: String) {
+        confirm.text = title
+        confirm.toolTipText = hint
+        confirm.accessibleContext.accessibleName = hint
+        cancel.toolTipText = cancelHint
+        cancel.accessibleContext.accessibleName = cancelHint
+    }
+}
 
 internal class CopyNoteButton : NoteButton("", "Copy this note as Markdown", AllIcons.Actions.Copy) {
     private val reset = Timer(1300) { resetIcon() }.apply { isRepeats = false }

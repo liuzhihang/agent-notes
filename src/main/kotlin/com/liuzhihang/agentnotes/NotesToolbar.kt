@@ -1,5 +1,6 @@
 package com.liuzhihang.agentnotes
 
+import com.intellij.codeInsight.hint.HintManager
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionGroup
 import com.intellij.openapi.actionSystem.ActionToolbar
@@ -21,8 +22,12 @@ import com.intellij.openapi.editor.toolbar.floating.FloatingToolbarComponent
 import com.intellij.openapi.editor.toolbar.floating.FloatingToolbarProvider
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.DumbAwareAction
+import com.intellij.openapi.ui.popup.JBPopupFactory
+import com.intellij.openapi.ui.popup.JBPopupListener
+import com.intellij.openapi.ui.popup.LightweightWindowEvent
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.Key
+import com.intellij.openapi.wm.StatusBar
 import java.awt.Component
 import java.awt.event.HierarchyEvent
 import java.awt.event.HierarchyListener
@@ -173,7 +178,7 @@ private class StripAction(private val expanded: Boolean) : DumbAwareAction("Agen
         val project = editor.project ?: return
         if (editor.isDisposed || project.isDisposed || !editor.hasNoteContext()) return
         val toolbar = editor.getUserData(toolbarKey)
-        if (tool != Tool.PREVIEW && tool != Tool.COPY) toolbar?.expand(tool == Tool.EXPAND)
+        if (tool != Tool.PREVIEW && tool != Tool.COPY && tool != Tool.COPY_MENU) toolbar?.expand(tool == Tool.EXPAND)
         val notes = project.service<ReviewNotes>()
         when (tool) {
             Tool.EXPAND, Tool.CLOSE -> Unit
@@ -183,7 +188,25 @@ private class StripAction(private val expanded: Boolean) : DumbAwareAction("Agen
                 toolbar?.pin(active)
                 strip.previewing(active)
             }
-            Tool.COPY -> if (notes.copyAll(strip) != null) strip?.copied()
+            Tool.COPY -> if (strip != null && notes.state.notes.isNotEmpty()) {
+                if (notes.copyAndClearFrom(strip)) strip.syncCount(notes.state.notes.size)
+                else if (!editor.isDisposed) HintManager.getInstance().showInformationHint(editor, COPY_FAILED)
+            }
+            Tool.COPY_MENU -> if (strip != null) {
+                val arrow = strip.copyMenuAnchor()
+                toolbar?.pin(true)
+                JBPopupFactory.getInstance().createPopupChooserBuilder(listOf(COPY_ONLY))
+                    .setItemChosenCallback {
+                        if (!project.isDisposed && arrow.isShowing) {
+                            notes.copyAll(strip)?.let { StatusBar.Info.set(it, project) }
+                        }
+                    }
+                    .addListener(object : JBPopupListener {
+                        override fun onClosed(event: LightweightWindowEvent) {
+                            if (!editor.isDisposed) toolbar?.pin(strip.isDocked)
+                        }
+                    }).createPopup().showUnderneathOf(arrow)
+            }
         }
     }
 }

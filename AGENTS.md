@@ -5,8 +5,8 @@
 ## 开始前
 
 1. 确认当前位于本项目，先查看已有变更和适用规格。保护用户文件、批注、未提交改动和正在运行的沙箱。
-2. 行为变更从 [OpenSpec 主规格](openspec/specs/review-notes/spec.md) 和当前变更的任务开始。上一版可查 [0.4.1 归档任务](openspec/changes/archive/2026-12-26-add-review-notes/tasks.md)。先补场景和可观察的检查项，再改实现。单纯文字修改按需校对链接与实际界面。
-3. 按影响面阅读 [插件约束](.agents/rules/plugin.md) 和 [验证规则](.agents/rules/verification.md)。只改目标需要的文件，保持现有 Kotlin 风格。以中文说明影响和未验证项，界面用语与现有英文命名一致。
+2. 行为变更从[批注规格](openspec/specs/review-notes/spec.md)、[介绍页规格](openspec/specs/plugin-guide/spec.md)和当前变更的任务开始。0.4.2 可查[复制记录](openspec/changes/archive/2026-12-27-add-copy-and-clear/tasks.md)和[介绍页记录](openspec/changes/archive/2026-12-27-add-welcome-and-updates/tasks.md)。先补场景和可观察的检查项，再改实现。单纯文字修改按需校对链接与实际界面。
+3. 按影响面阅读 [插件约束](.agents/rules/plugin.md) 和 [验证规则](.agents/rules/verification.md)。只改目标需要的文件，保持现有 Kotlin 风格。以中文说明影响和未验证项，保留已有英文操作名，介绍页与更新提示同时维护中英文。
 
 ## 完成前
 

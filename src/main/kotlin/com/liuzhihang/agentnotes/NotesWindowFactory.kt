@@ -6,6 +6,7 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.ui.components.JBLabel
@@ -17,7 +18,6 @@ import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Cursor
 import java.awt.Dimension
-import java.awt.GridLayout
 import java.awt.Point
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
@@ -63,7 +63,7 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
     private var reloading = false
     private val clear = clearAllButton()
     private val preview = NoteButton("Preview", Tool.PREVIEW.title, Tool.PREVIEW.icon)
-    private val all = NoteButton("Copy All", "Copy all notes as Markdown", accent = NoteColors.accent)
+    private val all = CopyAllButton(::copyAndClear, ::copyOnly)
     private val copy = NoteButton("Copy", "Copy selected notes as Markdown", AllIcons.Actions.Copy)
     private val copyOne = CopyNoteButton()
     private val edit = NoteButton("", "Edit note", AllIcons.Actions.Edit)
@@ -109,17 +109,10 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
     }
     private val headerActions = actions(preview, all)
     private val prompt = label("", NoteColors.ink, bold = true)
-    private val cancel = NoteButton("Cancel", "Cancel clearing notes")
-    private val confirm = NoteButton("Clear", accent = NoteColors.destructive).apply {
-        border = JBUI.Borders.empty(5, 8)
-    }
-    private val choices = JPanel(GridLayout(1, 2, gap(4), 0)).apply {
-        isOpaque = false
-        add(cancel)
-        add(confirm)
-    }
+    private val choices = ConfirmationButtons(clear.preferredSize)
     private val escape = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)
-    private var reviewed: List<Note>? = null
+    private var reviewed: Notebook? = null
+    private var triggerHeight = 0
     private val header = JPanel(BorderLayout()).apply {
         border = JBUI.Borders.empty(3, 12, 3, 6)
         add(context, BorderLayout.WEST)
@@ -131,7 +124,6 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
         tree.isRootVisible = false
         tree.showsRootHandles = true
         tree.selectionModel.selectionMode = TreeSelectionModel.DISCONTIGUOUS_TREE_SELECTION
-        tree.emptyText.text = "Right-click code, a file or a directory to add a note"
         tree.cellRenderer = NoteRenderer(statuses)
         ToolTipManager.sharedInstance().registerComponent(tree)
         treePane.viewport.addChangeListener { scheduleStatuses() }
@@ -191,14 +183,13 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
         tree.registerKeyboardAction({ navigate() }, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), JComponent.WHEN_FOCUSED)
         preview.addActionListener { notes.showPreview(preview) }
         clear.addActionListener { requestClear() }
-        cancel.addActionListener { cancelClear(restoreFocus = true) }
-        confirm.addActionListener {
+        choices.cancel.addActionListener { cancelClear(restoreFocus = true) }
+        choices.confirm.addActionListener {
             val snapshot = reviewed ?: return@addActionListener
+            if (!choices.isShowing) return@addActionListener
             cancelClear()
-            if (isShowing) {
-                notes.clearAll(snapshot)
-                tree.requestFocusInWindow()
-            }
+            notes.clearAll(snapshot)
+            tree.requestFocusInWindow()
         }
         copyOne.addActionListener {
             val note = selected().singleOrNull() ?: return@addActionListener
@@ -206,7 +197,6 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
             copyOne.copied()
         }
         copy.addActionListener { copyNotes(notes, selected())?.let { summary.text = it } }
-        all.addActionListener { notes.copyAll(header)?.let { summary.text = it } }
         edit.addActionListener {
             val note = selected().singleOrNull() ?: return@addActionListener
             showNotePopup(null, edit, note) { notes.edit(note.id, it) }
@@ -260,21 +250,36 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
         }, escape, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
     }
 
-    private fun requestClear() {
-        val snapshot = notes.state.notes
-        if (!isShowing || snapshot.isEmpty()) return
+    private fun copyOnly() {
+        if (all.isShowing && all.isEnabled) notes.copyAll(header)?.let { summary.text = it }
+    }
+
+    private fun copyAndClear() {
+        if (!all.isShowing || !all.isEnabled) return
+        val snapshot = notes.state
         deletion.cancel()
+        summary.text = if (snapshot.notes === displayed && notes.copyAndClear(snapshot))
+            "Copied and cleared ${noteCount(snapshot.notes.size)}" else COPY_FAILED
+    }
+
+    private fun requestClear() {
+        val snapshot = notes.state
+        if (!isShowing || reviewed != null) return
+        if (snapshot.notes !== displayed) return reload(null)
+        if (snapshot.notes.isEmpty()) return
+        deletion.cancel()
+        updateSummary()
         reviewed = snapshot
+        triggerHeight = header.height - header.insets.top - header.insets.bottom
         bindConfirmationEscape()
-        confirm.toolTipText = "Clear ${count.text} in this project"
-        confirm.accessibleContext.accessibleName = confirm.toolTipText
-        prompt.toolTipText = "${confirm.toolTipText}?"
+        choices.prepareClear(count.text)
+        prompt.toolTipText = "${choices.confirm.toolTipText}?"
         header.removeAll()
         header.add(prompt, BorderLayout.CENTER)
         fitHeader()
         header.revalidate()
         header.repaint()
-        cancel.requestFocusInWindow()
+        choices.cancel.requestFocusInWindow()
     }
 
     private fun cancelClear(restoreFocus: Boolean = false) {
@@ -294,10 +299,15 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
         val available = width - header.insets.left - header.insets.right
         if (available <= 0) return
         if (reviewed != null) {
+            choices.fitWidth(available)
+            prompt.preferredSize = null
             prompt.text = prompt.toolTipText
-            // The destructive choice goes at the old Copy All end, or on its own row.
-            val stacked = available < prompt.preferredSize.width + choices.preferredSize.width + gap(8)
-            if (stacked) prompt.text = "Clear ${count.text}?"
+            val room = available - choices.preferredSize.width - gap(8)
+            if (room < prompt.preferredSize.width) prompt.text = "Clear ${count.text}?"
+            if (available < prompt.preferredSize.width) prompt.text = count.text
+            val stacked = room < prompt.preferredSize.width
+            // In two rows the previous trigger must end above the whole confirmation row.
+            if (stacked) prompt.preferredSize = Dimension(available, maxOf(triggerHeight, prompt.preferredSize.height))
             val side = if (stacked) BorderLayout.SOUTH else BorderLayout.EAST
             if ((header.layout as BorderLayout).getConstraints(choices) != side) {
                 header.remove(choices)
@@ -306,9 +316,14 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
             }
             return
         }
+        if (displayed.isNullOrEmpty()) {
+            val hint = "Right-click code, a file or a directory to add a note"
+            tree.emptyText.text = if (tree.getFontMetrics(tree.font).stringWidth(hint) <= available) hint else "No notes yet"
+        }
         clear.text = "Clear All"
         preview.text = "Preview"
-        all.text = "Copy All"
+        all.preferredSize = null
+        all.text = COPY_AND_CLEAR
         all.icon = null
         val withCount = available - count.preferredSize.width - gap(13)
         fun actionsWidth() = headerActions.preferredSize.width + clear.preferredSize.width
@@ -316,9 +331,17 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
         if (actionsWidth() > withCount) preview.text = ""
         if (actionsWidth() > available) {
             all.text = ""
-            all.icon = AllIcons.Actions.Copy
+            all.icon = if (all.isEnabled) IconLoader.getDarkIcon(Tool.COPY.icon, true) else Tool.COPY.icon
+            all.preferredSize = Dimension(gap(76), all.preferredSize.height)
         }
-        count.isVisible = actionsWidth() <= withCount
+        val stacked = actionsWidth() > available
+        val side = if (stacked) BorderLayout.NORTH else BorderLayout.WEST
+        if ((header.layout as BorderLayout).getConstraints(context) != side) {
+            header.remove(context)
+            header.add(context, side)
+            header.revalidate()
+        }
+        count.isVisible = stacked || actionsWidth() <= withCount
     }
 
     private fun TreePath.note() = (lastPathComponent as DefaultMutableTreeNode).userObject as? Note
@@ -394,9 +417,10 @@ private class NotesPanel(private val project: Project) : JPanel(BorderLayout()),
         }
         scheduleStatuses()
         val size = notes.state.notes.size
-        count.text = if (size == 1) "1 note" else "$size notes"
+        count.text = noteCount(size)
         clear.isEnabled = size > 0
-        all.isEnabled = size > 0
+        // JBOptionButton gives its primary half the Swing action directly.
+        all.action.isEnabled = size > 0
         preview.isEnabled = size > 0
         fitHeader()
         updateDetails()
