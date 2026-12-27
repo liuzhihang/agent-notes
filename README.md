@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/agent-notes-demo.mp4"><img src="docs/media/agent-notes-demo.gif" alt="Annotate a shipping rule in Shipping.kt, preview two notes, and paste them into a simulated Codex workspace"></a>
+  <a href="docs/media/agent-notes-demo.mp4"><img src="docs/media/agent-notes-demo.gif" width="960" height="600" alt="Annotate a shipping rule in Shipping.kt, preview two notes, and paste them into a simulated Codex workspace"></a>
 </p>
 
 <p align="center">
