@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/agent-notes-demo.mp4"><img src="docs/media/agent-notes-demo.gif" alt="在 Shipping.kt 中标注运费规则，预览两条批注并粘贴到模拟的 Codex 工作区"></a>
+  <a href="docs/media/agent-notes-demo.mp4"><img src="docs/media/agent-notes-demo.webp" width="960" height="600" alt="在 Shipping.kt 中标注运费规则，预览两条批注并粘贴到模拟的 Codex 工作区"></a>
 </p>
 
 <p align="center">
