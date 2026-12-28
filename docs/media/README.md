@@ -6,21 +6,22 @@ Why does an order of exactly ¥99 still cost ¥8 to ship? The reviewer selects `
 
 ## Videos and covers
 
-| Format | Video | Cover and share image |
+| Format | Video | Preview or cover |
 | --- | --- | --- |
-| Desktop | [22-second demo](agent-notes-demo.mp4) · 1440 × 900 · [Looping GIF](agent-notes-demo.gif) | [Landscape PNG](agent-notes-cover.png) |
-| Phone | [22-second demo](agent-notes-mobile.mp4) · 1080 × 1440 | [Portrait PNG](agent-notes-mobile-cover.png) |
-| Full walkthrough | [IDEA recording](agent-notes-walkthrough.mp4) · 1920 × 1080 | [Landscape PNG](agent-notes-cover.png) |
+| Desktop (English) | [22-second demo](agent-notes-demo-en.mp4) · 1440 × 900 | [Animated WebP](agent-notes-demo-en.webp) |
+| Desktop (Chinese) | [22-second demo](agent-notes-demo.mp4) · 1440 × 900 · [Looping GIF](agent-notes-demo.gif) | [Landscape PNG](agent-notes-cover.png) |
+| Phone (Chinese) | [22-second demo](agent-notes-mobile.mp4) · 1080 × 1440 | [Portrait PNG](agent-notes-mobile-cover.png) |
+| Full walkthrough (Chinese) | [IDEA recording](agent-notes-walkthrough.mp4) · 1920 × 1080 | [Landscape PNG](agent-notes-cover.png) |
 
-The videos show 0.4.1. In [the 0.4.2 preview](agent-notes-copy-options.png), **Copy & Clear** clears your notes immediately after copying. Use the arrow and choose **Copy Only** to keep them.
+In the English demo of 0.4.2, the reviewer chooses **Copy Only** to keep both notes, checks **Include code**, then clicks [**Copy & Clear**](agent-notes-copy-options.png) to copy the notes with code and clear them. The Chinese videos show 0.4.1, where **Copy All** keeps the notes.
 
-The short videos are animations. Watch for **Add Agent Note** on the selection toolbar, then preview and copy from the top-right corner. In a simulated Codex workspace, the reviewer right-clicks **Paste**. Both notes appear at once. The input expands and scrolls to the second note. The reviewer then types “Apply both fixes and add a test for an order of exactly ¥99.” Only the notes come from Agent Notes.
+The short videos are animations. Watch for **Add Agent Note** on the selection toolbar, then open the preview from the top-right corner. In a simulated Codex workspace, the reviewer right-clicks and chooses **Paste**. Both notes appear at once. The input expands and scrolls to the second note. The reviewer then types “Apply both fixes and add a test for an order of exactly ¥99.” Only the notes come from Agent Notes.
 
 The animation ends with an unsent draft. You can paste the same Markdown into ChatGPT, Antigravity, Claude, DeepSeek Harness, or a coding agent in a terminal. The plugin never sends a message or runs a command.
 
-The desktop demo keeps the project sidebar visible. The phone version collapses it. Each short video and its share card use the same cover. All three MP4s are silent H.264 videos with Chinese text.
+The desktop demos keep the project sidebar visible. The phone version collapses it. The Chinese demos use the same covers as their share cards. All four MP4s are silent H.264 videos.
 
-[![Preview of the Agent Notes desktop demo](agent-notes-cover.png)](agent-notes-demo.mp4)
+[![Preview of the Chinese desktop demo](agent-notes-cover.png)](agent-notes-demo.mp4)
 
 ## Full walkthrough
 

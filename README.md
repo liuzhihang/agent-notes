@@ -16,12 +16,12 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/agent-notes-demo.mp4"><img src="docs/media/agent-notes-demo.webp" width="960" height="600" alt="Annotate a shipping rule in Shipping.kt, preview two notes, and paste them into a simulated Codex workspace"></a>
+  <a href="docs/media/agent-notes-demo-en.mp4"><img src="docs/media/agent-notes-demo-en.webp" width="960" height="600" alt="Annotate a shipping rule in Shipping.kt, preview two notes, and paste them into a simulated Codex workspace"></a>
 </p>
 
 <p align="center">
-  <a href="docs/media/agent-notes-demo.mp4">Demo (0:22)</a> &emsp;
-  <a href="docs/media/agent-notes-walkthrough.mp4">Full IDEA recording (2:08)</a> &emsp;
+  <a href="docs/media/agent-notes-demo-en.mp4">English demo (0:22)</a> &emsp;
+  <a href="docs/media/agent-notes-walkthrough.mp4">Full IDEA recording (2:08, Chinese)</a> &emsp;
   <a href="docs/media/README.md">Mobile video and chapters</a>
 </p>
 
@@ -31,7 +31,7 @@
 
 1. Select code and click **Add Agent Note** on the floating toolbar. In a diff, right-click the selection. Write your feedback and click **Add**. For a whole file or folder, right-click it in the Project view.
 2. Open **Review Notes → Preview**. Turn off **Include code** to omit snippets while keeping file paths, line numbers, and feedback.
-3. **Copy & Clear** copies all project notes and clears them immediately on success, without a confirmation prompt. If you plan to toggle **Include code** and copy again, choose **Copy Only** from the [dropdown](docs/media/agent-notes-copy-options.png) the first time. It keeps your notes, just like **Copy All** in the videos.
+3. **Copy & Clear** copies all project notes and clears them immediately on success, without a confirmation prompt. If you plan to toggle **Include code** and copy again, choose **Copy Only** from the [dropdown](docs/media/agent-notes-copy-options.png) the first time. It keeps your notes, just like **Copy All** in the older Chinese videos.
 4. Paste into Codex, Claude, or another coding agent. For the demo, try “Add a test for free shipping on an order of exactly ¥99.”
 
 Notes stay in your [local workspace](docs/guide.md#locations-and-privacy). Agent Notes never edits your source or sends your notes. Open **Help → Agent Notes** for a guided example and release notes.
