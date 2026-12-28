@@ -31,7 +31,7 @@
 
 1. 选中代码，点浮栏上的 **Add Agent Note**。在 Diff 里可右键选区。写下意见后点 **Add**。要批注整个文件或目录，在项目树中右键即可。
 2. 打开 **Review Notes → Preview** 预览 Markdown。取消勾选 **Include code** 可省略代码，保留路径、行号和意见。
-3. **Copy & Clear** 会复制当前项目的全部批注，成功后立即清空。想保留批注，点[下拉箭头](docs/media/agent-notes-copy-options.png)选 **Copy Only**，也就是视频里的 **Copy All**。
+3. **Copy & Clear** 会复制当前项目的全部批注，成功后立即清空，无需二次确认。如果还要切换 **Include code** 再复制，第一次就点[下拉箭头](docs/media/agent-notes-copy-options.png)选 **Copy Only**。它和旧视频里的 **Copy All** 一样，会保留批注。
 4. 粘贴到 Codex、Claude 等编程助手。以视频为例，可以补一句“请加个测试，确认订单刚好满 99 元也免运费。”
 
 批注保存在[本机工作区](docs/guide.zh-CN.md#位置和隐私)。插件不会改动源码或发送批注。打开 **帮助 → Agent Notes** 可查看入门示例和更新说明。
